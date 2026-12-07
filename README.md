@@ -1,38 +1,31 @@
-# Flower Detection and 102-Species Classification
+### 🏗️ Giới thiệu về Baseline của hệ thống
 
-Dự án thị giác máy tính hai giai đoạn để phát hiện và phân loại hoa:
+Trong dự án này, kết hợp giữa mô hình Phát hiện đối tượng và mô hình Phân loại ảnh chi tiết. Thay vì sử dụng một mô hình End-to-End phức tạp, nhóm lựa chọn tách biệt hai bài toán để tối ưu hóa khả năng trích xuất đặc trưng và xử lý các bối cảnh ảnh thực tế phức tạp (bó hoa, bị che khuất, nền nhiễu).
 
-1. **YOLOv8** phát hiện vùng chứa hoa trong ảnh.
-2. **ConvNeXt-Tiny** phân loại vùng hoa thành một trong 102 loài Oxford Flowers 102.
+#### 1. Chức năng của Baseline
+Hệ thống Baseline thực hiện 3 chức năng chính:
 
+*   **Giai đoạn 1 - Object Detection:**
+    *   Sử dụng mô hình **YOLOv8l-OIV7** (tiền huấn luyện trên OpenImages V7).
+    *   **Chức năng:** Khoanh vùng (Bounding Box) chính xác từng bông hoa trong ảnh, kể cả trong các bó hoa phức tạp. Mô hình được huấn luyện để phân biệt hoa với các yếu tố gây nhiễu (giấy gói, lá, nền tường) nhờ tập dữ liệu chứa ảnh nền khó (Hard Negatives).
+*   **Giai đoạn 2 - Fine-Grained Classification:**
+    *   Sử dụng mô hình **ConvNeXt-Tiny** được tinh chỉnh trên bộ dữ liệu Oxford 102 Flowers.
+    *   **Chức năng:** Phân loại chính xác 102 loài hoa có hình thái tương đồng cao. Kết hợp kỹ thuật cắt ảnh vuông (`crop_square_real`) và Suy luận tăng cường đa góc nhìn (`4-View TTA`) để ổn định kết quả.
+*   **Bộ lọc Hậu xử lý (OOD Rejection):**
+    *   **Chức năng:** Từ chối các mẫu nằm ngoài phân phối (Out-of-Distribution). Dựa trên ngưỡng độ tin cậy và tỷ lệ biên độ Top-1/Top-2, hệ thống sẽ chủ động gắn nhãn **"Unknown"** cho các loài hoa không nằm trong danh mục 102 loài (ví dụ: hoa ly hồng), tránh việc mô hình đoán bừa với độ tin cậy giả.
 
-## Tính năng
+**Quy mô dữ liệu huấn luyện:**
+*   **Giai đoạn 1:** **8.058** đối tượng hoa có gán nhãn (bao gồm dữ liệu từ Roboflow, bó hoa bổ sung và ảnh nền khó).
+*   **Giai đoạn 2:** **8.189** ảnh thuộc **102** loài hoa (bộ dữ liệu chuẩn Oxford 102 Flowers).
 
-- Phát hiện vị trí hoa bằng mô hình YOLO.
-- Phân loại 102 loài hoa bằng ConvNeXt-Tiny.
-- Huấn luyện theo hai giai đoạn: freeze backbone rồi fine-tune toàn mô hình.
-- Đánh giá bằng Accuracy và Macro F1-Score.
-- Hỗ trợ ảnh có tên file chứa ký tự tiếng Việt.
-- Gộp nhiều bộ dữ liệu YOLO, tự chuyển polygon thành bounding box và thêm ảnh nền âm tính.
+**Chỉ số hiệu năng Giai đoạn 1 (YOLOv8l-OIV7):**
+*   *Quá trình huấn luyện:* 63 epochs (sử dụng cơ chế `--resume` tại epoch 27), không ghi nhận hiện tượng Overfitting.
+*   *Đỉnh mAP@0.5:* **0.8595** (tại Epoch 50).
+*   *Đỉnh Precision:* **0.8540** (tại Epoch 41).
+    *   **mAP@0.5:** 0.8440
+    *   **mAP@0.5:0.95:** 0.5415
+    *   **Recall:** 0.7997
+    *   **Precision:** 0.8118
 
-## Cấu trúc thư mục
-
-```text
-.
-├── flower102_classifier/
-│   ├── config.py          # Cấu hình mô hình, dữ liệu và huấn luyện
-│   ├── dataset.py         # Tạo DataLoader và ánh xạ tên loài
-│   ├── model.py           # ConvNeXt-Tiny và EfficientNet-V2-S
-│   ├── train.py           # Huấn luyện hai giai đoạn
-│   ├── evaluate.py        # Đánh giá mô hình phân loại
-│   ├── predict.py         # Dự đoán một ảnh
-│   └── requirements.txt
-└── flower_detector/
-    ├── data/              # Dữ liệu YOLO gốc
-    ├── merge_dataset.py   # Gộp và chuẩn hóa dữ liệu YOLO
-    ├── train_detector.py  # Huấn luyện YOLO detector
-    └── detect_and_classify.py
-```
-
-
-
+**Chỉ số hiệu năng Giai đoạn 2 (ConvNeXt-Tiny):**
+*   *Độ chính xác trên tập Validation (Validation Accuracy):* **> 99%** trên bộ dữ liệu Oxford 102 Flowers.
