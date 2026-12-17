@@ -63,7 +63,11 @@ def attach_drive_sync(model: YOLO, save_best: Path, save_last: Path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-dir", type=str, default=os.getenv("YOLO_DATA_DIR", "data"))
+<<<<<<< HEAD
     parser.add_argument("--weights", type=str, default="yolo26m.pt")
+=======
+    parser.add_argument("--weights", type=str, default="yolov8s.pt")
+>>>>>>> e783a95d25b946491bfa12a4cf06bbdc850a6ee8
     parser.add_argument("--epochs", type=int, default=80)
     parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--batch", type=int, default=16)
