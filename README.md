@@ -1,8 +1,7 @@
 ### 🏗️ Giới thiệu về Baseline của hệ thống
 
 Trong dự án này, kết hợp giữa mô hình Phát hiện đối tượng và mô hình Phân loại ảnh chi tiết. Thay vì sử dụng một mô hình End-to-End phức tạp, nhóm lựa chọn tách biệt hai bài toán để tối ưu hóa khả năng trích xuất đặc trưng và xử lý các bối cảnh ảnh thực tế phức tạp (bó hoa, bị che khuất, nền nhiễu).
-<img width="605" height="634" alt="image" src="https://github.com/user-attachments/assets/40379504-28e6-456d-b776-cc48a3283715" />
-
+<img width="1321" height="706" alt="demo" src="https://github.com/user-attachments/assets/eca6e083-32d0-426f-b5fb-7698de047ca7" />
 #### 1.Baseline
 Hệ thống Baseline thực hiện 3 chức năng chính:
 
