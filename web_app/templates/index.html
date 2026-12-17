@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FlowerLens - Nhận diện hoa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #1b2820;
+      --muted: #738078;
+      --green: #315d42;
+      --green-bright: #8ebc9b;
+      --cream: #f6f7f2;
+      --line: #dde5dc;
+      --white: #fff;
+      --orange: #e48a4a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "DM Sans", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 5% 15%, rgba(194, 215, 188, .35), transparent 22rem),
+        linear-gradient(135deg, #f8faf5 0%, #edf3eb 100%);
+    }
+    .shell { max-width: 1440px; margin: 0 auto; padding: 28px 44px 48px; }
+    header {
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(49, 93, 66, .12);
+      margin-bottom: 28px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-family: "Manrope", sans-serif; font-weight: 800; font-size: 21px; }
+    .brand-mark {
+      width: 42px; height: 42px; border-radius: 14px;
+      display: grid; place-items: center;
+      background: var(--green); color: white;
+      box-shadow: 0 8px 20px rgba(49,93,66,.18);
+    }
+    .brand-mark svg { width: 23px; }
+    .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #65a875; box-shadow: 0 0 0 5px rgba(101,168,117,.12); }
+    .main-grid { display: grid; grid-template-columns: 430px minmax(0, 1fr); gap: 24px; }
+    .panel { background: rgba(255,255,255,.86); border: 1px solid rgba(49,93,66,.10); border-radius: 24px; box-shadow: 0 16px 50px rgba(65,89,70,.08); }
+    .control-panel { padding: 24px; align-self: start; }
+    .panel-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .panel-title h2 { font-family: "Manrope", sans-serif; margin: 0; font-size: 18px; }
+    .step { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+    .dropzone {
+      height: 260px; border: 1.5px dashed #becdbf; border-radius: 18px;
+      display: grid; place-items: center; text-align: center; cursor: pointer;
+      position: relative; overflow: hidden; background: #fafbf8;
+      transition: .2s ease;
+    }
+    .dropzone:hover, .dropzone.dragging { border-color: var(--green); background: #f4f8f2; transform: translateY(-1px); }
+    .dropzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .dropzone-preview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+    .dropzone.has-image .dropzone-preview { display: block; }
+    .dropzone.has-image .dropzone-copy { display: none; }
+    .drop-icon { width: 62px; height: 62px; border-radius: 50%; background: #edf3ea; margin: 0 auto 14px; display: grid; place-items: center; color: var(--green); }
+    .drop-icon svg { width: 28px; }
+    .drop-copy strong { display: block; font-size: 15px; margin-bottom: 5px; }
+    .drop-copy span { color: var(--muted); font-size: 13px; }
+    .settings { margin: 22px 0 18px; }
+    .setting { margin-bottom: 16px; }
+    .setting-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+    .setting-head span:last-child { color: var(--green); font-weight: 700; }
+    input[type="range"] { width: 100%; accent-color: var(--green); }
+    .predict-button {
+      width: 100%; height: 52px; border: 0; border-radius: 14px;
+      background: var(--green); color: white; font: 700 15px "DM Sans", sans-serif;
+      cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 9px;
+      box-shadow: 0 10px 24px rgba(49,93,66,.18);
+    }
+    .predict-button:disabled { opacity: .55; cursor: wait; }
+    .predict-button svg { width: 18px; }
+    .viewer { min-height: 640px; padding: 18px; }
+    .viewer-toolbar { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 6px 12px; }
+    .viewer-toolbar h2 { font-family: "Manrope", sans-serif; font-size: 16px; margin: 0; }
+    .toolbar-actions { display: flex; gap: 8px; }
+    .icon-button {
+      width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line);
+      background: white; color: var(--muted); cursor: pointer; display: grid; place-items: center;
+    }
+    .icon-button svg { width: 16px; }
+    .canvas-wrap {
+      position: relative; height: 535px; border-radius: 17px; overflow: hidden;
+      background: #edf1ea; display: grid; place-items: center;
+    }
+    .canvas-wrap img { width: 100%; height: 100%; object-fit: contain; display: none; }
+    .canvas-wrap.ready #resultImage { cursor: zoom-in; }
+    .canvas-wrap.ready img { display: block; }
+    .empty-state { text-align: center; color: var(--muted); max-width: 260px; }
+    .empty-illustration {
+      width: 104px; height: 104px; margin: 0 auto 18px; border-radius: 50%;
+      background: linear-gradient(145deg, #dde8d8, #f8faf6);
+      display: grid; place-items: center;
+    }
+    .empty-illustration svg { width: 56px; color: #86a58b; }
+    .empty-state strong { display: block; color: var(--ink); margin-bottom: 6px; }
+    .canvas-wrap.ready .empty-state { display: none; }
+    .detection-box {
+      position: absolute; border: 2px solid #a9e2a7; border-radius: 5px;
+      box-shadow: 0 0 0 1px rgba(49,93,66,.15); pointer-events: none;
+    }
+    .detection-box span {
+      position: absolute; left: -2px; top: -28px; white-space: nowrap;
+      background: var(--green); color: white; border-radius: 7px 7px 7px 0;
+      padding: 5px 8px; font-size: 12px; font-weight: 700;
+    }
+    .results-strip {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+      margin-top: 14px;
+    }
+    .result-card {
+      min-height: 78px; border: 1px solid var(--line); border-radius: 14px;
+      background: white; padding: 12px 14px; display: flex; gap: 11px; align-items: center;
+    }
+    .result-number {
+      width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%;
+      background: #edf4ea; color: var(--green); display: grid; place-items: center; font-weight: 800;
+    }
+    .result-card strong { display: block; font-size: 14px; }
+    .result-card small { color: var(--muted); display: block; margin-top: 3px; }
+    .confidence { margin-left: auto; color: var(--green); font-weight: 800; font-size: 13px; }
+    .loading-overlay {
+      position: absolute; inset: 0; background: rgba(248,250,246,.82);
+      backdrop-filter: blur(5px); display: none; place-items: center; z-index: 5;
+    }
+    .loading-overlay.show { display: grid; }
+    .spinner { width: 42px; height: 42px; border: 4px solid #dbe8d7; border-top-color: var(--green); border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .toast {
+      position: fixed; right: 28px; bottom: 28px; background: #b94b43; color: white;
+      border-radius: 12px; padding: 14px 18px; box-shadow: 0 12px 30px rgba(80,40,35,.18);
+      transform: translateY(100px); transition: .25s ease; z-index: 20;
+    }
+    .toast.show { transform: translateY(0); }
+    .image-modal {
+      position: fixed; inset: 0; z-index: 30; background: rgba(15, 23, 18, .92);
+      display: none; align-items: center; justify-content: center; padding: 64px 24px 24px;
+    }
+    .image-modal.show { display: flex; }
+    .image-modal-stage { width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; touch-action: none; }
+    .image-modal-stage img {
+      max-width: 92vw; max-height: 84vh; object-fit: contain; transform-origin: center;
+      user-select: none; cursor: grab;
+    }
+    .image-modal-stage img.dragging { cursor: grabbing; }
+    .image-modal-toolbar {
+      position: absolute; top: 16px; right: 20px; display: flex; align-items: center; gap: 8px;
+      color: white; font-size: 13px;
+    }
+    .image-modal-toolbar button {
+      width: 40px; height: 40px; border: 1px solid rgba(255,255,255,.25); border-radius: 12px;
+      color: white; background: rgba(255,255,255,.12); font-size: 22px; cursor: pointer;
+    }
+    @media (max-width: 980px) {
+      .shell { padding: 18px 20px 36px; }
+      .main-grid { grid-template-columns: 1fr; }
+      .control-panel { position: static; }
+      .results-strip { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 620px) {
+      .shell { padding: 12px; }
+      header { height: 58px; margin-bottom: 12px; }
+      .status { display: none; }
+      .main-grid { gap: 12px; }
+      .viewer { min-height: 430px; }
+      .canvas-wrap { height: 340px; }
+      .results-strip { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20c-2.8-4.6-2.1-8.8.1-12.1M12 20c2.8-4.6 2.1-8.8-.1-12.1M12 8C8.4 7.8 6 5.8 6 3.5c3.5-.8 6 1.2 6 4.5Zm0 0c3.6-.2 6-2.2 6-4.5-3.5-.8-6 1.2-6 4.5Z"/><path d="M8 14c-3.2.2-5.2-1.5-5.4-3.8 2.8-1.1 5.2.2 5.4 3.8Zm8 0c3.2.2 5.2-1.5 5.4-3.8-2.8-1.1-5.2.2-5.4 3.8Z"/></svg>
+        </div>
+        <span>FlowerLens</span>
+      </div>
+      <div class="status"><span class="status-dot"></span><span id="systemStatus">Mô hình sẵn sàng</span></div>
+    </header>
+
+    <main class="main-grid">
+      <section class="panel control-panel">
+        <div class="panel-title">
+          <h2>Tải ảnh hoa</h2>
+          <span class="step">BƯỚC 1</span>
+        </div>
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept="image/*">
+          <img class="dropzone-preview" id="dropPreview" alt="Ảnh đã chọn">
+          <div class="dropzone-copy">
+            <div class="drop-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3.5A1.5 1.5 0 005.5 20h13a1.5 1.5 0 001.5-1.5V15"/></svg>
+            </div>
+            <strong>Kéo thả ảnh vào đây</strong>
+            <span>hoặc nhấn để duyệt · JPG, PNG, WEBP, BMP, GIF, TIFF, AVIF</span>
+          </div>
+        </label>
+
+        <div class="settings">
+          <div class="setting">
+            <div class="setting-head"><span>Ngưỡng phát hiện</span><span id="detValue">35%</span></div>
+            <input type="range" id="detRange" min="5" max="95" value="35">
+          </div>
+          <div class="setting">
+            <div class="setting-head"><span>Ngưỡng phân loại</span><span id="clsValue">45%</span></div>
+            <input type="range" id="clsRange" min="5" max="95" value="45">
+          </div>
+        </div>
+
+        <button class="predict-button" id="predictButton" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>
+          <span>Nhận diện ngay</span>
+        </button>
+      </section>
+
+      <section class="panel viewer">
+        <div class="viewer-toolbar">
+          <h2>Kết quả phân tích</h2>
+          <div class="toolbar-actions">
+            <button class="icon-button" id="resetButton" title="Làm mới">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 10-2.3 5.7M20 11V5m0 6h-6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="canvasWrap">
+          <div class="empty-state" id="emptyState">
+            <div class="empty-illustration">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-5 3 3 2-2 6 4"/></svg>
+            </div>
+            <strong>Chưa có ảnh phân tích</strong>
+            Tải ảnh hoa để xem vùng phát hiện và tên loài.
+          </div>
+          <img id="resultImage" alt="Kết quả nhận diện" title="Nhấn để phóng to" role="button" tabindex="0">
+          <div class="loading-overlay" id="loadingOverlay"><div class="spinner"></div></div>
+        </div>
+        <div class="results-strip" id="resultsStrip"></div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast"></div>
+  <div class="image-modal" id="imageModal" role="dialog" aria-modal="true" aria-label="Ảnh kết quả phóng to">
+    <div class="image-modal-toolbar">
+      <span id="zoomLevel">100%</span>
+      <button type="button" id="zoomOutButton" aria-label="Thu nhỏ">−</button>
+      <button type="button" id="zoomInButton" aria-label="Phóng to">+</button>
+      <button type="button" id="zoomResetButton" aria-label="Đặt lại kích thước">↺</button>
+      <button type="button" id="closeModalButton" aria-label="Đóng">×</button>
+    </div>
+    <div class="image-modal-stage" id="modalStage">
+      <img id="modalImage" alt="Ảnh kết quả phóng to">
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const dropzone = document.getElementById("dropzone");
+    const dropPreview = document.getElementById("dropPreview");
+    const predictButton = document.getElementById("predictButton");
+    const detRange = document.getElementById("detRange");
+    const clsRange = document.getElementById("clsRange");
+    const detValue = document.getElementById("detValue");
+    const clsValue = document.getElementById("clsValue");
+    const canvasWrap = document.getElementById("canvasWrap");
+    const resultImage = document.getElementById("resultImage");
+    const resultsStrip = document.getElementById("resultsStrip");
+    const loadingOverlay = document.getElementById("loadingOverlay");
+    const toast = document.getElementById("toast");
+    const imageModal = document.getElementById("imageModal");
+    const modalImage = document.getElementById("modalImage");
+    const modalStage = document.getElementById("modalStage");
+    const zoomLevel = document.getElementById("zoomLevel");
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let dragStart = null;
+
+    detRange.addEventListener("input", () => detValue.textContent = `${detRange.value}%`);
+    clsRange.addEventListener("input", () => clsValue.textContent = `${clsRange.value}%`);
+
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files[0]) previewFile(fileInput.files[0]);
+    });
+
+    ["dragenter", "dragover"].forEach(name => {
+      dropzone.addEventListener(name, event => {
+        event.preventDefault();
+        dropzone.classList.add("dragging");
+      });
+    });
+    ["dragleave", "drop"].forEach(name => {
+      dropzone.addEventListener(name, event => {
+        event.preventDefault();
+        dropzone.classList.remove("dragging");
+      });
+    });
+    dropzone.addEventListener("drop", event => {
+      if (event.dataTransfer.files[0]) {
+        fileInput.files = event.dataTransfer.files;
+        previewFile(event.dataTransfer.files[0]);
+      }
+    });
+
+    function previewFile(file) {
+      if (!file.type.startsWith("image/")) return showToast("Vui lòng chọn tệp ảnh.");
+      const reader = new FileReader();
+      reader.onload = event => {
+        dropPreview.src = event.target.result;
+        dropzone.classList.add("has-image");
+        predictButton.disabled = false;
+        canvasWrap.classList.remove("ready");
+        resultImage.removeAttribute("src");
+        resultsStrip.innerHTML = "";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    predictButton.addEventListener("click", async () => {
+      if (!fileInput.files[0]) return;
+      const formData = new FormData();
+      formData.append("image", fileInput.files[0]);
+      formData.append("det_conf", detRange.value / 100);
+      formData.append("cls_conf", clsRange.value / 100);
+      predictButton.disabled = true;
+      loadingOverlay.classList.add("show");
+
+      try {
+        const response = await fetch("/api/predict", { method: "POST", body: formData });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Không thể xử lý ảnh.");
+
+        resultImage.src = `${data.result_url}?v=${Date.now()}`;
+        canvasWrap.classList.add("ready");
+        renderResults(data);
+        document.getElementById("systemStatus").textContent =
+          `${data.count} hoa · ${data.elapsed_ms} ms · ${data.device}`;
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        predictButton.disabled = false;
+        loadingOverlay.classList.remove("show");
+      }
+    });
+
+    function renderResults(data) {
+      if (!data.results.length) {
+        resultsStrip.innerHTML = `
+          <div class="result-card" style="grid-column:1/-1">
+            <div class="result-number">0</div>
+            <div><strong>Không phát hiện hoa</strong><small>Thử hạ ngưỡng phát hiện hoặc chọn ảnh rõ hơn</small></div>
+          </div>`;
+        return;
+      }
+      resultsStrip.innerHTML = data.results.slice(0, 3).map(item => `
+        <div class="result-card">
+          <div class="result-number">${item.id}</div>
+          <div>
+            <strong>${escapeHtml(item.name)}</strong>
+            <small>${escapeHtml(item.english)} · top 1</small>
+          </div>
+          <span class="confidence">${item.confidence}%</span>
+        </div>`).join("");
+    }
+
+    document.getElementById("resetButton").addEventListener("click", () => {
+      closeImageModal();
+      fileInput.value = "";
+      dropPreview.removeAttribute("src");
+      dropzone.classList.remove("has-image");
+      canvasWrap.classList.remove("ready");
+      resultImage.removeAttribute("src");
+      resultsStrip.innerHTML = "";
+      predictButton.disabled = true;
+      document.getElementById("systemStatus").textContent = "Mô hình sẵn sàng";
+    });
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 3500);
+    }
+    function escapeHtml(value) {
+      const span = document.createElement("span");
+      span.textContent = value;
+      return span.innerHTML;
+    }
+
+    function openImageModal() {
+      if (!resultImage.getAttribute("src")) return;
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+      modalImage.src = resultImage.src;
+      imageModal.classList.add("show");
+      document.body.style.overflow = "hidden";
+      updateZoom();
+    }
+
+    function closeImageModal() {
+      imageModal.classList.remove("show");
+      document.body.style.overflow = "";
+    }
+
+    function updateZoom() {
+      modalImage.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      zoomLevel.textContent = `${Math.round(zoom * 100)}%`;
+    }
+
+    function changeZoom(amount) {
+      zoom = Math.min(5, Math.max(1, zoom + amount));
+      if (zoom === 1) {
+        panX = 0;
+        panY = 0;
+      }
+      updateZoom();
+    }
+
+    resultImage.addEventListener("click", openImageModal);
+    resultImage.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openImageModal();
+      }
+    });
+    document.getElementById("zoomInButton").addEventListener("click", () => changeZoom(0.25));
+    document.getElementById("zoomOutButton").addEventListener("click", () => changeZoom(-0.25));
+    document.getElementById("zoomResetButton").addEventListener("click", () => {
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+      updateZoom();
+    });
+    document.getElementById("closeModalButton").addEventListener("click", closeImageModal);
+    imageModal.addEventListener("click", event => {
+      if (event.target === imageModal) closeImageModal();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeImageModal();
+    });
+    modalStage.addEventListener("wheel", event => {
+      event.preventDefault();
+      changeZoom(event.deltaY < 0 ? 0.15 : -0.15);
+    }, { passive: false });
+    modalImage.addEventListener("pointerdown", event => {
+      if (zoom <= 1) return;
+      dragStart = { x: event.clientX - panX, y: event.clientY - panY };
+      modalImage.classList.add("dragging");
+      modalImage.setPointerCapture(event.pointerId);
+    });
+    modalImage.addEventListener("pointermove", event => {
+      if (!dragStart) return;
+      panX = event.clientX - dragStart.x;
+      panY = event.clientY - dragStart.y;
+      updateZoom();
+    });
+    modalImage.addEventListener("pointerup", () => {
+      dragStart = null;
+      modalImage.classList.remove("dragging");
+    });
+    modalImage.addEventListener("pointercancel", () => {
+      dragStart = null;
+      modalImage.classList.remove("dragging");
+    });
+  </script>
+</body>
+</html>
